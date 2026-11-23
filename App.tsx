@@ -10,6 +10,8 @@ import { loadProfile, markRatingAsked } from "./lib/profile";
 import ScenariosScreen from "./screens/ScenariosScreen";
 import LaboScreen from "./screens/LaboScreen";
 import OnboardingFlow from "./screens/onboarding/OnboardingFlow";
+import OnboardingQuizFlow from "./screens/onboarding/OnboardingQuizFlow";
+import { resolveOnboardingVariant, OnboardingVariant } from "./lib/onboardingVariant";
 import SpikeScreen from "./SpikeScreen";
 import { Scenario } from "./lib/scenarios";
 import ProgressScreen from "./screens/ProgressScreen";
@@ -53,6 +55,7 @@ const TABS: { key: Tab; png: LessonIconName; label: string }[] = [
 
 function AppInner() {
   const [appState, setAppState] = useState<AppState>("loading");
+  const [onbVariant, setOnbVariant] = useState<OnboardingVariant>("A"); // test A/B de l'onboarding (réglage : Firestore config/onboarding)
   const [tab, setTab] = useState<Tab>("home");
   const [activeScenario, setActiveScenario] = useState<Scenario | null>(null);
   const [progressKey, setProgressKey] = useState(0);
@@ -95,6 +98,8 @@ function AppInner() {
         console.warn("RevenueCat logIn échoué:", e);
       }
       const profile = await loadProfile();
+      // Nouvel utilisateur : onboarding A ou B, selon le réglage Firestore (choisi une fois, puis gardé sur l'appareil)
+      if (!profile?.onboarded) setOnbVariant(await resolveOnboardingVariant());
       setAppState(profile?.onboarded ? "ready" : "onboarding");
     });
     return unsub;
@@ -126,6 +131,22 @@ function AppInner() {
 
   if (appState === "loading") {
     return <View style={bgPath} />;
+  }
+
+  if (appState === "onboarding" && onbVariant === "B") {
+    return (
+      <View style={styles.rootCream}>
+        <StatusBar style="dark" />
+        <OnboardingQuizFlow
+          premium={isPremium}
+          onDone={() => {
+            // Fin du quiz (offre fermée ou achat) : accueil, où la première leçon du parcours reste offerte
+            setAppState("ready");
+            setHomeKey((k) => k + 1);
+          }}
+        />
+      </View>
+    );
   }
 
   if (appState === "onboarding") {

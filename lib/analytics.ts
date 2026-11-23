@@ -1,6 +1,6 @@
 // Suivi des events produit (Firebase Analytics) — usage pendant l'essai freemium,
 // atterrissages sur le paywall (avec leur source), et conversion.
-import { getAnalytics, logEvent } from "@react-native-firebase/analytics";
+import { getAnalytics, logEvent, setUserProperty } from "@react-native-firebase/analytics";
 import { initTikTok, tiktokEvent } from "./tiktok";
 
 const analyticsInstance = getAnalytics();
@@ -19,7 +19,8 @@ export type PaywallSource =
   | "learning_path_map" // carte du parcours : leçon publiée mais réservée à l'abonnement
   | "daily_talk" // point du jour : une session gratuite par semaine, puis abonnement
   | "onboarding_after_coffee" // onboarding v2 : première offre, après la conversation café
-  | "news_discussion"; // actu du jour : « En discuter avec ton coach » (réservé aux abonnés)
+  | "news_discussion" // actu du jour : « En discuter avec ton coach » (réservé aux abonnés)
+  | "onboarding_plan"; // onboarding B (quiz) : offre affichée après « Ton parcours est prêt »
 
 export type ExerciseType = "reading" | "translation" | "listening";
 export type PlanId = "monthly" | "yearly";
@@ -34,6 +35,18 @@ function log(name: string, params?: Record<string, any>) {
 
 export function logOnboardingComplete() { log("onboarding_complete"); tiktokEvent("Registration"); }
 // Onboarding v2 (maquettes du 29/10)
+// Test A/B de l'onboarding (lib/onboardingVariant.ts) : la version reçue et la façon dont elle a été attribuée
+// (random = tirage au sort, forced = imposée par config/onboarding, default = réglage illisible) deviennent des propriétés de l'utilisateur
+export function setOnboardingVariant(variant: "A" | "B", assignment: "forced" | "random" | "default") {
+  try {
+    setUserProperty(analyticsInstance, "onboarding_variant", variant).catch(() => {});
+    setUserProperty(analyticsInstance, "onboarding_assignment", assignment).catch(() => {});
+  } catch (e) { console.warn("analytics onboarding_variant échoué:", e); }
+  log("onboarding_variant_assigned", { variant, assignment });
+}
+// Onboarding B : un événement par écran affiché (step = A1, A2… H3), et un par réponse donnée
+export function logOnbStep(step: string) { log("onb_step", { onboarding_version: 3, step }); }
+export function logOnbAnswer(step: string, value: string) { log("onb_answer", { onboarding_version: 3, step, value: value.slice(0, 90) }); }
 export function logOnboardingStepViewed(stepId: string) { log("onboarding_step_viewed", { onboarding_version: 2, step_id: stepId }); }
 export function logOnboardingStepCompleted(stepId: string, extra?: Record<string, string>) { log("onboarding_step_completed", { onboarding_version: 2, step_id: stepId, ...(extra ?? {}) }); }
 export function logCoachPreviewPlayed(coachId: string) { log("coach_preview_played", { coach_id: coachId }); }

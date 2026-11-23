@@ -17,6 +17,16 @@
       "isFreeDiscovery": true,
       "prerequisiteLessonId": null,
       "published": true
+    },
+    {
+      "id": "C00-L02",
+      "chapterId": "C00",
+      "order": 2,
+      "titleFr": "Première conversation",
+      "isCheckpoint": false,
+      "isFreeDiscovery": true,
+      "prerequisiteLessonId": null,
+      "published": true
     }
   ],
   "variants": [
@@ -391,6 +401,382 @@
         ],
         "sampleAnswerEn": "I'd like a large tea to take away, please.",
         "alternativePromptFr": "Commande un chocolat chaud, petit, sur place."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-A1",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "A1",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you today?",
+        "What do you like to do in your free time?"
+      ],
+      "difficultyFollowUpEn": "Why do you like it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm fine, thank you."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I like music and football."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-A2",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "A2",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you today?",
+        "What do you like to do in your free time?"
+      ],
+      "difficultyFollowUpEn": "Why do you like it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm fine, thank you."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I like music and football."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-B1",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "B1",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you doing today?",
+        "What do you enjoy doing in your free time?",
+        "What do you like most about it?"
+      ],
+      "difficultyFollowUpEn": "How did you get into it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm doing well, thanks, just a bit tired."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I really enjoy cooking and watching series."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-B2",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "B2",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you doing today?",
+        "What do you enjoy doing in your free time?",
+        "What do you like most about it?"
+      ],
+      "difficultyFollowUpEn": "How did you get into it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm doing well, thanks, just a bit tired."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I really enjoy cooking and watching series."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-C1",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "C1",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you doing today?",
+        "What do you enjoy doing in your free time?",
+        "What do you like most about it?"
+      ],
+      "difficultyFollowUpEn": "How did you get into it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm doing well, thanks, just a bit tired."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I really enjoy cooking and watching series."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
+      },
+      "targetMinutes": 2,
+      "minUsefulTurns": 3,
+      "maxUsefulTurns": 4
+    },
+    {
+      "id": "C00-L02-C2",
+      "lessonId": "C00-L02",
+      "contentVersion": 2,
+      "practiceLevel": "C2",
+      "titleFr": "Première conversation",
+      "objectiveFr": "Faire connaissance avec ton coach : dire bonjour, dire comment tu vas, parler de ce que tu aimes.",
+      "coachRole": "yourself, the learner's English coach, meeting them for the very first time in a short, relaxed video call. This is a friendly chat to put them at ease, not a test and not a lesson: never correct their English here (\"coaching\" stays null, never coach_retry) and praise the fact that they dare to speak. You already know why they are learning English (they told the app), so never ask why they want to learn English, what their goal is, or in which situation they need it. When you ask what they like, start from one of their interests if you know them (\"I heard you like cinema — what kind of films do you enjoy?\"); otherwise ask what they do in their free time",
+      "userRole": "themselves, meeting their English coach for the first time",
+      "noCoaching": true,
+      "openingEn": "Tap the microphone and say \"Hello\"!",
+      "followUpsEn": [
+        "How are you doing today?",
+        "What do you enjoy doing in your free time?",
+        "What do you like most about it?"
+      ],
+      "difficultyFollowUpEn": "How did you get into it?",
+      "easierVariantHintFr": "On refera cette conversation avec des questions encore plus simples.",
+      "fallbackFeedbackFr": "Tu viens de tenir ta première conversation en anglais avec ton coach : c'est exactement le but.",
+      "requiredCriteria": [
+        {
+          "id": "hello",
+          "descriptionFr": "Dire bonjour à ton coach",
+          "exampleEn": "Hello!"
+        },
+        {
+          "id": "feel",
+          "descriptionFr": "Dire comment tu vas",
+          "exampleEn": "I'm doing well, thanks, just a bit tired."
+        },
+        {
+          "id": "like",
+          "descriptionFr": "Parler d'une chose que tu aimes",
+          "exampleEn": "I really enjoy cooking and watching series."
+        }
+      ],
+      "miniLesson": {
+        "explanationFr": "Pour une première conversation, des phrases courtes suffisent : « I'm fine », « I like… ». L'important est d'oser répondre.",
+        "examplesEn": [
+          "Hello!",
+          "I'm fine, thank you.",
+          "I like music and football."
+        ],
+        "optional": true
+      },
+      "supports": [
+        "translate",
+        "listen_model",
+        "text_mode"
+      ],
+      "microExercise": {
+        "promptFr": "Dis que tu vas bien et que tu aimes le cinéma.",
+        "expectedSemanticCriteria": [
+          "says they are fine",
+          "says they like cinema"
+        ],
+        "sampleAnswerEn": "I'm fine, thank you. I like cinema.",
+        "alternativePromptFr": "Dis que tu vas bien et que tu aimes la musique."
       },
       "targetMinutes": 2,
       "minUsefulTurns": 3,

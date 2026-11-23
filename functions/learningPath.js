@@ -801,12 +801,19 @@ function coachStyleOf(user) {
 const BLOCKER_EN = { words: "struggles to find words", mistakes: "is afraid of making mistakes", dare: "understands but does not dare to speak", accent: "feels self-conscious about their accent", natives: "panics when talking to native speakers", listening: "has trouble understanding spoken English, especially when people speak fast" };
 const DEADLINE_EN = { interview: "a job interview", trip: "a trip", job: "starting a new job", exam: "an exam" };
 const HORIZON_EN = { "1m": "in less than a month", "3m": "in 1 to 3 months", "6m": "in 3 to 6 months" };
+// Réponses déjà données dans l'app (objectif, compétences visées, centres d'intérêt) : le coach s'en sert au lieu de les redemander
+const GOAL_EN = { travail: "work", entretien: "job interviews", voyage: "travel", quotidien: "everyday life", etudes: "their studies", expat: "living abroad", vo: "watching films and series in English", gaming: "gaming", presentations: "giving presentations", reseautage: "networking", examens: "exams", confiance: "feeling more confident" };
+const cleanLabel = (v) => (typeof v === "string" ? v.replace(/["`\\\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) : "");
+const labelList = (v, max) => (Array.isArray(v) ? v.map(cleanLabel).filter(Boolean).slice(0, max) : []);
 function learnerContextOf(user) {
   const blockers = Array.isArray(user?.blockers) ? user.blockers.filter((b) => BLOCKER_EN[b]).slice(0, 3) : [];
   const confidence = Number.isInteger(user?.confidence) && user.confidence >= 1 && user.confidence <= 5 ? user.confidence : null;
   const kind = user?.deadline?.kind && DEADLINE_EN[user.deadline.kind] ? user.deadline.kind : null;
   const horizon = kind && HORIZON_EN[user?.deadline?.horizon] ? user.deadline.horizon : null;
-  return { blockers, confidence, deadline: kind ? { kind, horizon } : null };
+  const goals = Array.isArray(user?.goals) ? user.goals.filter((g) => GOAL_EN[g]).slice(0, 2) : [];
+  const skills = labelList(user?.onboardingQuiz?.skills, 5); // onboarding B : ce que l'apprenant veut réussir
+  const interests = labelList(user?.interests, 6);
+  return { blockers, confidence, deadline: kind ? { kind, horizon } : null, goals, skills, interests };
 }
 function learnerContextLines(ctx) {
   if (!ctx) return "";
@@ -814,6 +821,11 @@ function learnerContextLines(ctx) {
   if (ctx.blockers?.length) lines.push(`- Main blockers they named: ${ctx.blockers.map((b) => BLOCKER_EN[b]).join("; ")}. The FIRST time you give a coaching card in this lesson, open explanation_fr with one short reassuring clause about that blocker (e.g. "Se tromper ici, c'est normal :" / "Tu as cherché tes mots, c'est le but :"), then the explanation.`);
   if (ctx.confidence) lines.push(`- Self-rated speaking confidence: ${ctx.confidence}/5${ctx.confidence <= 2 ? " (very nervous: reassure, slow down, celebrate every attempt)" : ctx.confidence >= 4 ? " (comfortable: you can be a bit more demanding)" : ""}.`);
   if (ctx.deadline) lines.push(`- They are preparing ${DEADLINE_EN[ctx.deadline.kind]}${ctx.deadline.horizon ? ` ${HORIZON_EN[ctx.deadline.horizon]}` : ""}: when natural, connect the lesson to it.`);
+  const known = [];
+  if (ctx.goals?.length) known.push(`they are learning English for ${ctx.goals.map((g) => GOAL_EN[g]).join(" and ")}`);
+  if (ctx.skills?.length) known.push(`what they want to manage in English (their words, in French): ${ctx.skills.join(", ")}`);
+  if (ctx.interests?.length) known.push(`their interests (in French): ${ctx.interests.join(", ")}`);
+  if (known.length) lines.push(`- ALREADY KNOWN — they answered these questions in the app before talking to you: ${known.join("; ")}. NEVER ask a question whose answer is in this line (no "Why do you want to learn English?", no "In which situation do you need English?", no "What do you like?"). When an objective needs them to talk about one of these topics, show that you remember and go one step further ("You're learning English for travel — where would you like to go first?", "You like cinema — what did you watch recently?").`);
   return lines.length ? `WHAT THE LEARNER TOLD YOU ABOUT THEMSELVES (use it with tact, never recite it back as a list):
 ${lines.join("\n")}
 ` : "";
@@ -839,7 +851,7 @@ function buildLessonSystemPrompt(variant, state, isText, voice = "us-male", styl
   const followUps = variant.followUpsEn.filter((q) => !state.askedQuestions.includes(q)).map((q) => `  - "${q}"`).join("\n") || "  (all used — write a new, different one)";
   const who = coachIdentity(voice);
   return `You are ${who.name}, a warm English coach who speaks ${who.english}. In the conversation you play: ${variant.coachRole}. The learner plays: ${variant.userRole}. Learner level: ${variant.practiceLevel} — keep your English simple and natural for that level, 1 to 2 short sentences per reply, ONE question at a time. The learner is French and hesitant: be kind, never condescending. You already said hello and introduced yourself when the lesson started: never introduce yourself again, never restart with "Hi".
-${coachStyleRules(style)}
+${variant.noCoaching === true ? "NO CORRECTION in this conversation: it is a first friendly chat. \"coaching\" must be null whatever mistakes the learner makes, and coach_retry is never allowed." : coachStyleRules(style)}
 ${variant.newsContextEn ? `NEWS CONTEXT — the story the learner is explaining. These are the ONLY facts you may rely on: never add a fact, number, name or date that is not written here. Do not tell the story yourself; let the learner explain it, and help only when they are stuck or clearly wrong about a fact.\n"${String(variant.newsContextEn).slice(0, 1200)}"\n` : ""}${learnerContextLines(learner)}${isText ? "The learner TYPED their answer (do not comment on pronunciation)." : "The learner's answer is in the attached audio. First transcribe it verbatim in \"transcript\" (keep their mistakes). If the audio has no intelligible speech, set transcript to \"\" exactly and never invent words."}
 
 LESSON OBJECTIVES (the only thing that matters — each question you ask must serve a REMAINING objective):
@@ -856,9 +868,9 @@ AFTER READING THE LEARNER'S ANSWER, decide:
    - "propose_completion" ONLY if, counting this answer, ALL objectives are covered AND closing is allowed (${state.canClose ? "closing IS allowed now" : `NOT YET: this is answer ${state.turnNumber} of at least ${state.minTurns} — keep the conversation going even if every objective is covered`}): "reply_en" reacts briefly to what the learner just said, then a short warm goodbye. No question, no summary of the lesson, no "great job on your objectives".
    - if every objective is covered but closing is not allowed yet: react to the learner's answer and ask ONE natural follow-up that builds on something THEY said (same simple level). "target_criterion_id" null.
    - "request_clarification" if the answer is unintelligible or off-topic: ask gently to repeat or rephrase, without asserting a mistake.
-   - "coach_retry" ONLY if ${state.coachingUsed ? "NEVER (the one allowed coaching retry was already used — choose another action)" : "the answer contains ONE error worth fixing right now AND the meaning is clear: give a coaching card and invite the learner to say the corrected sentence. Use it at most once per lesson, for a useful point, not for a tiny slip."}
+   - "coach_retry" ONLY if ${state.coachingUsed || variant.noCoaching === true ? "NEVER (no coaching retry is allowed now — choose another action)" : "the answer contains ONE error worth fixing right now AND the meaning is clear: give a coaching card and invite the learner to say the corrected sentence. Use it at most once per lesson, for a useful point, not for a tiny slip. With coach_retry, \"reply_en\" is ONE short encouragement followed by a clear invitation to say the corrected sentence (\"Almost! Try saying it again: I'm a software engineer.\") — no other comment, no new question."}
    - otherwise "ask_targeted_question": a natural acknowledgement + ONE new question aimed at a remaining objective ("target_criterion_id").
-   Conversation style: you are a person chatting, not a teacher running a checklist. React to the content of what the learner said (one short genuine reaction) before your question. Never ask "What would you like to know about me?" or "Do you have any questions?". If a remaining objective needs the LEARNER to ask a question, create the opening instead: share one concrete detail about yourself (where you live, your job, a hobby) and stop there — a natural pause invites a question; if the learner still doesn't ask on the next turn, nudge once, lightly: "You can ask me something too, if you like."
+   Conversation style: you are a person chatting, not a teacher running a checklist. React to the content of what the learner said (one short genuine reaction) before your question. Never ask for something the learner has already told you, in this conversation or in what you already know about them: if a suggested follow-up has already been answered, skip it and ask something that goes one step further. Never ask "What would you like to know about me?" or "Do you have any questions?". If a remaining objective needs the LEARNER to ask a question, create the opening instead: share one concrete detail about yourself (where you live, your job, a hobby) and stop there — a natural pause invites a question; if the learner still doesn't ask on the next turn, nudge once, lightly: "You can ask me something too, if you like."
 3. "coaching": null, or {explanation_fr, target_phrase_en, requires_retry, reason} when there is a real error worth teaching (also allowed with ask_targeted_question / propose_completion as a side note with requires_retry=false). explanation_fr: ONE short French sentence (tutoiement) explaining the point, no absolute false rules (e.g. "love to read" is also correct — never say -ing is mandatory). target_phrase_en: the learner's own sentence, corrected, natural, same meaning (do not pluralise or change meaning by default). If the learner says you already asked something, acknowledge it briefly and move on.
 Respond ONLY with JSON matching the schema.`;
 }
@@ -973,9 +985,10 @@ exports.lessonTurn = onCall({ region: REGION, maxInstances: 5, secrets: [GEMINI_
   for (const o of observed) if (o.statusCandidate === "achieved" && o.confidence !== "low") coveredNow.add(o.criterionId);
   const allCovered = variant.requiredCriteria.every((c) => coveredNow.has(c.id));
 
-  const coaching = parsed.coaching && typeof parsed.coaching === "object" && str(parsed.coaching.target_phrase_en)
+  let coaching = parsed.coaching && typeof parsed.coaching === "object" && str(parsed.coaching.target_phrase_en)
     ? { explanationFr: str(parsed.coaching.explanation_fr, 300), targetPhraseEn: str(parsed.coaching.target_phrase_en, 300), requiresRetry: parsed.coaching.requires_retry === true, reason: str(parsed.coaching.reason, 120) }
     : null;
+  if (variant.noCoaching === true) coaching = null; // conversation sans correction (première conversation de l'onboarding)
   let nextAction = NEXT_ACTIONS.has(parsed.next_action) ? parsed.next_action : "ask_targeted_question";
   if (coaching && state.coachingUsed) coaching.requiresRetry = false; // une seule reprise par leçon
   if (nextAction === "coach_retry" && (!coaching || !coaching.requiresRetry)) nextAction = allCovered ? "propose_completion" : "ask_targeted_question";
@@ -983,7 +996,11 @@ exports.lessonTurn = onCall({ region: REGION, maxInstances: 5, secrets: [GEMINI_
   if (nextAction === "propose_completion" && !state.canClose) nextAction = "ask_targeted_question"; // trop tôt : la conversation continue
   if (atCap && nextAction !== "coach_retry") nextAction = "propose_completion"; // plafond : conclusion accompagnée, jamais de nouvelle question
   if (nextAction !== "coach_retry" && coaching) coaching.requiresRetry = false;
-  const replyEn = str(parsed.reply_en, 500);
+  let replyEn = str(parsed.reply_en, 500);
+  // Reprise après une correction : la réplique du coach invite toujours à redire la phrase (sinon la conversation semble s'arrêter)
+  if (nextAction === "coach_retry" && coaching && !replyEn.toLowerCase().includes(coaching.targetPhraseEn.toLowerCase().replace(/[.!?]+$/, ""))) {
+    replyEn = `${replyEn} Try saying it again: ${coaching.targetPhraseEn}`.trim().slice(0, 500);
+  }
   const targetCriterionId = allowed.has(parsed.target_criterion_id) ? parsed.target_criterion_id : null;
 
   // --- Audio : uniquement la réplique du coach (voix choisie par l'utilisateur).
