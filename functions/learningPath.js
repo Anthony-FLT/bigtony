@@ -484,7 +484,14 @@ const XP_REWARD = { validated: 50, validated_with_support: 35, needs_practice: 1
 // Délai maximum d'UN appel Gemini : au-delà on annule et on réessaie une fois (un appel qui pend bloquait le tour
 // jusqu'au timeout de 60 s de la fonction, sans réponse du coach ni message d'erreur)
 const GEMINI_ATTEMPT_TIMEOUT_MS = 22_000;
+// Modèle de secours : si le modèle habituel est saturé ou ne répond pas, on tente une fois celui-ci avant d'échouer.
+const GEMINI_FALLBACK_MODEL = "gemini-3.8-flash";
+// Quand le secours vient de servir, on l'utilise directement pendant 5 minutes au lieu de réattendre le modèle en panne à chaque appel.
+const GEMINI_PRIMARY_PAUSE_MS = 5 * 60 * 1000;
+let geminiPrimaryDownUntil = 0;
 async function genWithRetry(ai, config) {
+  let switched = false;
+  if (config.model !== GEMINI_FALLBACK_MODEL && Date.now() < geminiPrimaryDownUntil) config = { ...config, model: GEMINI_FALLBACK_MODEL };
   const delays = [500, 1000];
   for (let attempt = 0; ; attempt++) {
     const ac = new AbortController();
@@ -493,7 +500,9 @@ async function genWithRetry(ai, config) {
       const call = ai.models.generateContent({ ...config, config: { ...(config.config || {}), abortSignal: ac.signal } });
       // Ceinture et bretelles : si le SDK ignorait abortSignal, la course garantit quand même la sortie
       const guard = new Promise((_, reject) => ac.signal.addEventListener("abort", () => reject(new Error("gemini_timeout")), { once: true }));
-      return await Promise.race([call, guard]);
+      const res = await Promise.race([call, guard]);
+      if (switched) geminiPrimaryDownUntil = Date.now() + GEMINI_PRIMARY_PAUSE_MS;
+      return res;
     } catch (e) {
       const msg = String(e?.message ?? e);
       const timedOut = ac.signal.aborted || /gemini_timeout|aborted|AbortError/i.test(msg);
@@ -504,9 +513,16 @@ async function genWithRetry(ai, config) {
         config = { ...config, config: { ...config.config, thinkingConfig: { thinkingLevel: "low" } } };
         continue;
       }
-      if (timedOut && attempt < 1) { console.warn(`Gemini sans réponse après ${GEMINI_ATTEMPT_TIMEOUT_MS} ms, nouvel essai`); continue; }
-      if (!timedOut && /\b503\b|UNAVAILABLE|high demand|overloaded|try again later/i.test(msg) && attempt < delays.length) {
+      const overloaded = !timedOut && /\b503\b|UNAVAILABLE|high demand|overloaded|try again later/i.test(msg);
+      if (overloaded && attempt < delays.length) {
         await new Promise((r) => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      if ((timedOut || overloaded) && config.model !== GEMINI_FALLBACK_MODEL) {
+        console.warn(`Gemini ${config.model} ${timedOut ? "sans réponse" : "saturé"}, repli sur ${GEMINI_FALLBACK_MODEL}`);
+        config = { ...config, model: GEMINI_FALLBACK_MODEL };
+        switched = true;
+        attempt = delays.length; // un seul essai sur le modèle de secours
         continue;
       }
       if (timedOut) throw new HttpsError("unavailable", "coach_unavailable");
@@ -843,6 +859,13 @@ function coachStyleRules(style) {
   return `${feedback} ${challenge}`;
 }
 
+// Correction dite à voix haute par le coach, en plus de la carte affichée — sauf pour le style « doux » (carte seule)
+const speaksCorrections = (style) => (style?.feedback ?? "balanced") !== "soft";
+function spokenCorrectionRule(style) {
+  return speaksCorrections(style)
+    ? 'SPOKEN CORRECTION: whenever "coaching" is not null, "reply_en" must START by saying the corrected sentence out loud, warmly and naturally, as a friend would ("Ah, you mean \'I am 32 years old\'!" / "Oh, \'I agree\' — no \'am\'!"). Then carry on with your reaction and your question as usual. Never lecture, never repeat the grammar rule out loud: the card shows the explanation.'
+    : "";
+}
 function buildLessonSystemPrompt(variant, state, isText, voice = "us-male", style = null, learner = null) {
   const criteriaLines = variant.requiredCriteria
     .map((c) => `  - ${c.id} [${state.covered.includes(c.id) ? "COVERED" : "remaining"}]: ${c.descriptionFr} (e.g. "${c.exampleEn}")`)
@@ -872,6 +895,7 @@ AFTER READING THE LEARNER'S ANSWER, decide:
    - otherwise "ask_targeted_question": a natural acknowledgement + ONE new question aimed at a remaining objective ("target_criterion_id").
    Conversation style: you are a person chatting, not a teacher running a checklist. React to the content of what the learner said (one short genuine reaction) before your question. Never ask for something the learner has already told you, in this conversation or in what you already know about them: if a suggested follow-up has already been answered, skip it and ask something that goes one step further. Never ask "What would you like to know about me?" or "Do you have any questions?". If a remaining objective needs the LEARNER to ask a question, create the opening instead: share one concrete detail about yourself (where you live, your job, a hobby) and stop there — a natural pause invites a question; if the learner still doesn't ask on the next turn, nudge once, lightly: "You can ask me something too, if you like."
 3. "coaching": null, or {explanation_fr, target_phrase_en, requires_retry, reason} when there is a real error worth teaching (also allowed with ask_targeted_question / propose_completion as a side note with requires_retry=false). explanation_fr: ONE short French sentence (tutoiement) explaining the point, no absolute false rules (e.g. "love to read" is also correct — never say -ing is mandatory). target_phrase_en: the learner's own sentence, corrected, natural, same meaning (do not pluralise or change meaning by default). If the learner says you already asked something, acknowledge it briefly and move on.
+${spokenCorrectionRule(style)}
 Respond ONLY with JSON matching the schema.`;
 }
 
@@ -1000,6 +1024,10 @@ exports.lessonTurn = onCall({ region: REGION, maxInstances: 5, secrets: [GEMINI_
   // Reprise après une correction : la réplique du coach invite toujours à redire la phrase (sinon la conversation semble s'arrêter)
   if (nextAction === "coach_retry" && coaching && !replyEn.toLowerCase().includes(coaching.targetPhraseEn.toLowerCase().replace(/[.!?]+$/, ""))) {
     replyEn = `${replyEn} Try saying it again: ${coaching.targetPhraseEn}`.trim().slice(0, 500);
+  }
+  // Correction à voix haute : si le coach affiche une carte sans dire la phrase corrigée, on la lui fait dire en ouverture
+  else if (coaching && nextAction !== "coach_retry" && speaksCorrections(a.coachStyle) && !replyEn.toLowerCase().includes(coaching.targetPhraseEn.toLowerCase().replace(/[.!?]+$/, ""))) {
+    replyEn = `You mean, ${coaching.targetPhraseEn.replace(/[.!?]+$/, "")}! ${replyEn}`.trim().slice(0, 500);
   }
   const targetCriterionId = allowed.has(parsed.target_criterion_id) ? parsed.target_criterion_id : null;
 

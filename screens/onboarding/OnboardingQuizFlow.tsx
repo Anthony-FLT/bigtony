@@ -628,7 +628,7 @@ export default function OnboardingQuizFlow({ premium = false, onLogin, onDone }:
     return (
       <View style={{ flex: 1, backgroundColor: O.bg, paddingBottom: insets.bottom }}>
         <StatusBar style="dark" />
-        <PaywallScreen dismissable onClose={finish} onPurchased={() => { syncLearningEntitlement(); finish(); }} />
+        <PaywallScreen dismissable freeLessonLink onClose={finish} onPurchased={() => { syncLearningEntitlement(); finish(); }} />
       </View>
     );
   }

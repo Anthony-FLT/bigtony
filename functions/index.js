@@ -400,19 +400,47 @@ function decodeEntitiesDeep(value) {
 
 // Réessai automatique des appels Gemini en cas de surcharge temporaire (503 / UNAVAILABLE).
 // Les autres erreurs (clé, quota dur, requête invalide) remontent immédiatement, sans réessai inutile.
-async function genWithRetry(ai, config) {
+// Modèle de secours : si le modèle habituel est saturé ou ne répond pas, on tente une fois celui-ci avant d'échouer.
+const GEMINI_FALLBACK_MODEL = "gemini-3.8-flash";
+// Quand le secours vient de servir, on l'utilise directement pendant 5 minutes au lieu de réattendre le modèle en panne à chaque appel.
+const GEMINI_PRIMARY_PAUSE_MS = 5 * 60 * 1000;
+let geminiPrimaryDownUntil = 0;
+// Délai maximum d'UN appel Gemini quand l'appelant n'en précise pas (attemptTimeoutMs dans la config).
+const GEMINI_DEFAULT_ATTEMPT_MS = 12000;
+async function genWithRetry(ai, fullConfig) {
+  const { attemptTimeoutMs = GEMINI_DEFAULT_ATTEMPT_MS, ...rest } = fullConfig;
+  let config = rest;
+  let switched = false;
+  if (config.model !== GEMINI_FALLBACK_MODEL && Date.now() < geminiPrimaryDownUntil) config = { ...config, model: GEMINI_FALLBACK_MODEL };
   const delays = [500, 1000]; // 2 réessais : ~0,5s puis ~1s
   for (let attempt = 0; ; attempt++) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), attemptTimeoutMs);
     try {
-      return await ai.models.generateContent(config);
+      const call = ai.models.generateContent({ ...config, config: { ...(config.config || {}), abortSignal: ac.signal } });
+      // Si le SDK ignorait abortSignal, la course garantit quand même la sortie
+      const guard = new Promise((_, reject) => ac.signal.addEventListener("abort", () => reject(new Error("gemini_timeout")), { once: true }));
+      const res = await Promise.race([call, guard]);
+      if (switched) geminiPrimaryDownUntil = Date.now() + GEMINI_PRIMARY_PAUSE_MS;
+      return res;
     } catch (e) {
       const msg = String(e?.message ?? e);
-      const overloaded = /\b503\b|UNAVAILABLE|high demand|overloaded|try again later/i.test(msg);
+      const timedOut = ac.signal.aborted || /gemini_timeout|aborted|AbortError/i.test(msg);
+      const overloaded = !timedOut && /\b503\b|UNAVAILABLE|high demand|overloaded|try again later/i.test(msg);
       if (overloaded && attempt < delays.length) {
         await new Promise((r) => setTimeout(r, delays[attempt]));
         continue;
       }
+      if ((timedOut || overloaded) && config.model !== GEMINI_FALLBACK_MODEL) {
+        console.warn(`Gemini ${config.model} ${timedOut ? "sans réponse" : "saturé"}, repli sur ${GEMINI_FALLBACK_MODEL}`);
+        config = { ...config, model: GEMINI_FALLBACK_MODEL };
+        switched = true;
+        attempt = delays.length; // un seul essai sur le modèle de secours
+        continue;
+      }
       throw e;
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
@@ -528,6 +556,7 @@ exports.spikeTurn = onCall(
     let geminiMs = 0;
  
     const geminiPromise = genWithRetry(ai, {
+        attemptTimeoutMs: 22000,
         model: "gemini-3.6-flash",
         contents: [
           {
@@ -685,6 +714,7 @@ exports.chatTurn = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 16000,
         model: "gemini-3.6-flash",
         contents: [
           {
@@ -788,6 +818,7 @@ exports.translateToEnglish = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `French sentence to translate:\n"${text}"` }] }],
         config: {
@@ -838,6 +869,7 @@ exports.dailyTranslation = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 10000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Topic hints: ${interestsStr}. Job: ${job || "n/a"}. Variety seed: ${seed}.` }] }],
         config: {
@@ -915,6 +947,7 @@ You are given their ${targetLang} translation attempt. Evaluate it fairly and re
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Their ${targetLang} translation attempt:\n"${attempt}"` }] }],
         config: {
@@ -985,6 +1018,7 @@ exports.dailyReading = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Topic hints: ${interestsStr}. Job: ${job || "n/a"}. Variety seed: ${seed}.` }] }],
         config: {
@@ -1089,6 +1123,7 @@ exports.suggestExample = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `${ctx}\n\nConversation so far:\n${historyText}\n\nThe learner is stuck and doesn't know what to reply. Suggest what THEY could say next.` }] }],
         config: {
@@ -1193,6 +1228,7 @@ exports.sessionDebrief = onCall(
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 22000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: summary }] }],
         config: {
@@ -1258,6 +1294,7 @@ Respond ONLY with JSON:
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: "Start the scene." }] }],
         config: {
@@ -1355,6 +1392,7 @@ Respond ONLY with JSON:
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: "Invent today's scene." }] }],
         config: {
@@ -1525,6 +1563,7 @@ exports.translateText = onCall(
         : `Translate this English sentence into natural French. Give ONLY the translation, no quotes, no explanation.`;
     try {
       const r = await genWithRetry(ai, {
+        attemptTimeoutMs: 8000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text }] }],
         config: { systemInstruction: instruction, temperature: 0.2, thinkingConfig: { thinkingLevel: "low" } },
@@ -1541,6 +1580,7 @@ exports.translateText = onCall(
 async function isContextSafe(ai, text) {
   try {
     const r = await genWithRetry(ai, {
+      attemptTimeoutMs: 8000,
       model: "gemini-3.6-flash",
       contents: [{ role: "user", parts: [{ text }] }],
       config: {
@@ -1587,6 +1627,7 @@ Respond ONLY with JSON:
     let result;
     try {
       result = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: "Start the welcome chat." }] }],
         config: {
@@ -1664,6 +1705,7 @@ Variation token (ignore in output, just use it to vary): ${seed}`;
 
     try {
       const r = await genWithRetry(ai, {
+        attemptTimeoutMs: 8000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: "Give today's expression." }] }],
         config: {
@@ -1714,6 +1756,7 @@ Respond ONLY with JSON:
     let coaching;
     try {
       const r = await genWithRetry(ai, {
+        attemptTimeoutMs: 10000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Coach the word "${word}".` }] }],
         config: {
@@ -1800,6 +1843,7 @@ exports.assessWordUsage = onCall(
     let check;
     try {
       const r = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Target word: "${word}". Learner said (transcribed): "${transcript}"` }] }],
         config: {
@@ -1879,6 +1923,7 @@ Respond ONLY with JSON:
     let entry;
     try {
       const r = await genWithRetry(ai, {
+        attemptTimeoutMs: 12000,
         model: "gemini-3.6-flash",
         contents: [{ role: "user", parts: [{ text: `Dictionary entry for "${word}".` }] }],
         config: {
